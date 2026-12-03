@@ -1,5 +1,13 @@
-#add for board init.rc for recovery mode
-#import /init.recovery.common.rc
+# init.recovery.<board>.rc
+
+on init
+    export LD_PRELOAD /system/lib64/libtwrp_decrypt_shim.so
+
+on fs
+    mkdir /mnt/vendor/efs 0771 system system
+    wait /dev/block/by-name/efs 10
+    mount ext4 /dev/block/by-name/efs /mnt/vendor/efs nodev nosuid noatime
+    setprop twrp.mount_to_decrypt 1
 
 on property:twrp.mount_to_decrypt=1
     install_keyring
