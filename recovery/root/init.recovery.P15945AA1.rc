@@ -3,10 +3,17 @@
 on init
     export LD_PRELOAD /system/lib64/libtwrp_decrypt_shim.so
 
+# 1) efs does not live in super, so it can be mounted early
 on fs
     mkdir /mnt/vendor/efs 0771 system system
     wait /dev/block/by-name/efs 10
     mount ext4 /dev/block/by-name/efs /mnt/vendor/efs nodev nosuid noatime
+
+# 2) /vendor is a logical partition (super): TWRP itself creates dm-2 and mounts it,
+#    so the vendor HALs cannot start at "on fs". TWRP sets this property right after it
+#    reads /vendor/build.prop, i.e. when /vendor is available - use it as the trigger
+#    (replaces the property_set() the old partitionmanager.cpp patch did).
+on property:ro.crypto.dm_default_key.options_format.version=*
     setprop twrp.mount_to_decrypt 1
 
 on property:twrp.mount_to_decrypt=1
